@@ -1192,17 +1192,19 @@ function t2_buildScheduleForBudget(mode, minBudget, maxBudget, startDate, cond1,
 
       let remBudget = maxBudget - curPrice;
       let addedMap = {};
-      let improved = true;
-      while (improved && remBudget >= 160) {
-        improved = false;
-        for (let np of normalPool) {
-          if (np.price <= remBudget) {
-            curPrice += np.price;
-            curTickets += np.tickets;
-            remBudget -= np.price;
-            addedMap[np.name] = (addedMap[np.name] || 0) + 1;
-            improved = true;
-            break;
+      if (mode === 'max_tickets') {
+        let improved = true;
+        while (improved && remBudget >= 160) {
+          improved = false;
+          for (let np of normalPool) {
+            if (np.price <= remBudget) {
+              curPrice += np.price;
+              curTickets += np.tickets;
+              remBudget -= np.price;
+              addedMap[np.name] = (addedMap[np.name] || 0) + 1;
+              improved = true;
+              break;
+            }
           }
         }
       }
