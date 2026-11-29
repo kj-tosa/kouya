@@ -1321,9 +1321,8 @@ function t2_outputResult(resNum, data, timing, haveCrystals) {
     const isFirstWeek = timing.includes("初週") && !timing.includes("以外");
     const rate = isFirstWeek ? (1 / 0.8) : 1.0;
     const estExPt = data.totalTickets * rate;
-    const estNormalPt = estExPt / 0.8;
-    const estCrystals = (estNormalPt / 250).toFixed(2);
-    gachaEl.textContent = `獲得目安：通常Pt約 ${Math.round(estNormalPt)}Pt（水晶換算 約${estCrystals}個分・手持ち水晶${haveCrystals}個と合算で約${(parseFloat(estCrystals) + haveCrystals).toFixed(2)}個）`;
+    const estPulls = Number(estExPt.toFixed(1));
+    gachaEl.textContent = `獲得目安：EX換算 約${estPulls}連分`;
   }
 }
 
