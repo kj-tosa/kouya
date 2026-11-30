@@ -96,6 +96,11 @@
             box-sizing: border-box;
             font-size: 0.95rem;
         }
+        select:disabled, input:disabled {
+            background-color: #efefef;
+            color: #999;
+            cursor: not-allowed;
+        }
         .calc-btn {
             display: block;
             width: 100%;
@@ -183,6 +188,7 @@
                     <option value="銃" selected>銃</option>
                     <option value="衣装">衣装</option>
                     <option value="車">車</option>
+                    <option value="天井">天井</option>
                 </select>
             </div>
             <div class="form-group" style="margin-bottom:0;">
@@ -922,26 +928,36 @@ function t1_keisanJikkou() {
       { name: "限定90枚", price: 14800, tickets: 90, remain: t1_getNum("pack90", 3) }
     ];
 
-    const requiredCrystalsTotal = dendo.includes("車") ? 4 : 3;
-    const netNeededCrystals = Math.max(0, requiredCrystalsTotal - haveCrystals);
-
-    const targetNormalPt = netNeededCrystals * 250;
-    const totalRequiredExPt = targetNormalPt * 0.8;
-
     const isFirstWeek = timing.includes("初週") && !timing.includes("以外");
     const ticketRate = isFirstWeek ? 0.8 : 1.0;
+    const isTenjou = dendo === "天井";
 
-    const baseRequiredTickets = Math.ceil(totalRequiredExPt * ticketRate);
+    let netTargetTickets = 0;
+    if (isTenjou) {
+      const remExPt = Math.max(0, 600 - expoint);
+      const baseRequiredTickets = Math.ceil(remExPt * ticketRate);
+      const heldTicketsFromKinken = Math.floor(kinken / 100);
+      const heldDeductionTickets = exchiketto + heldTicketsFromKinken;
+      netTargetTickets = Math.max(0, baseRequiredTickets - heldDeductionTickets);
+    } else {
+      const requiredCrystalsTotal = dendo.includes("車") ? 4 : 3;
+      const netNeededCrystals = Math.max(0, requiredCrystalsTotal - haveCrystals);
 
-    const heldTicketsFromKinken = Math.floor(kinken / 100);
-    const directHeldTickets = exchiketto + tuuzyouchiketto + heldTicketsFromKinken;
+      const targetNormalPt = netNeededCrystals * 250;
+      const totalRequiredExPt = targetNormalPt * 0.8;
 
-    const heldExPtFromNormal = tuuzyoupoint * 0.8;
-    const totalHeldExPt = expoint + heldExPtFromNormal;
-    const heldTicketsFromPt = Math.floor(totalHeldExPt * ticketRate);
+      const baseRequiredTickets = Math.ceil(totalRequiredExPt * ticketRate);
 
-    const heldDeductionTickets = directHeldTickets + heldTicketsFromPt;
-    const netTargetTickets = Math.max(0, baseRequiredTickets - heldDeductionTickets);
+      const heldTicketsFromKinken = Math.floor(kinken / 100);
+      const directHeldTickets = exchiketto + tuuzyouchiketto + heldTicketsFromKinken;
+
+      const heldExPtFromNormal = tuuzyoupoint * 0.8;
+      const totalHeldExPt = expoint + heldExPtFromNormal;
+      const heldTicketsFromPt = Math.floor(totalHeldExPt * ticketRate);
+
+      const heldDeductionTickets = directHeldTickets + heldTicketsFromPt;
+      netTargetTickets = Math.max(0, baseRequiredTickets - heldDeductionTickets);
+    }
 
     const [t1, cond1] = [30, 6480];
     const days1 = t1_getNum("nissuu-1");
@@ -1358,7 +1374,24 @@ function t2_keisanJikkou() {
   }
 }
 
+function t1_updateTenjouFieldStates() {
+  const isTenjou = t1_getVal("hoshidendo") === "天井";
+  const targetIds = ["t1-have-crystals", "t1-tuuzyoupoint", "t1-tuuzyouchiketto"];
+  targetIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.disabled = isTenjou;
+    }
+  });
+}
+
 document.addEventListener("DOMContentLoaded", function() {
+  const hoshidendoEl = document.getElementById("t1-hoshidendo");
+  if (hoshidendoEl) {
+    hoshidendoEl.addEventListener("change", t1_updateTenjouFieldStates);
+    t1_updateTenjouFieldStates();
+  }
+
   const t1Btn = document.getElementById("t1-calc-btn");
   if (t1Btn) {
     t1Btn.addEventListener("click", function(e) {
