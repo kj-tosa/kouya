@@ -1,129 +1,1756 @@
-with open('gacha-calculator-v4.html', 'r', encoding='utf-8') as f:
-    src = f.read()
-
-copy_css = """        .result-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 8px;
-        }
-        .result-header h3 {
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>荒野行動 ガチャ最適化ツール（ガチャベース / 予算ベース）</title>
+    <style>
+        html, body {
+            font-family: sans-serif;
+            background-color: #f7f9fa;
+            color: #333;
             margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        *, *::before, *::after {
+            box-sizing: inherit;
+        }
+        .container {
+            max-width: 650px;
+            width: 100%;
+            margin: 0 auto;
+            background: #fff;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            overflow-x: hidden;
+        }
+        .tab-menu {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 12px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            background-color: #eee;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #555;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .tab-btn.active {
+            background-color: #ff6b00;
+            color: #fff;
+        }
+        .tool-section {
+            display: none;
+        }
+        .tool-section.active {
+            display: block;
+        }
+        h2 {
+            font-size: 1.1rem;
+            border-bottom: 2px solid #ff6b00;
+            padding-bottom: 6px;
+            margin-top: 24px;
+            margin-bottom: 12px;
+            color: #111;
+        }
+        .form-grid-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .form-group {
+            margin-bottom: 12px;
+            min-width: 0;
+        }
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+            color: #555;
+        }
+        select, input {
+            width: 100%;
+            max-width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 0.95rem;
+        }
+        select:disabled, input:disabled {
+            background-color: #efefef;
+            color: #999;
+            cursor: not-allowed;
+        }
+        .calc-btn {
+            display: block;
+            width: 100%;
+            background-color: #ff6b00;
+            color: #fff;
+            text-align: center;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        .calc-btn:hover {
+            background-color: #e05e00;
+        }
+        .result-box {
+            margin-top: 20px;
+            background: #fff8f2;
+            border: 1px solid #ffd8bf;
+            padding: 14px;
+            border-radius: 8px;
+            overflow-wrap: break-word;
+            word-break: break-word;
+        }
+        .result-box h3 {
+            margin-top: 0;
             font-size: 0.95rem;
             color: #d95c00;
         }
-        .copy-btn {
-            padding: 4px 10px;
-            font-size: 0.8rem;
+        .result-item {
+            font-size: 0.9rem;
+            margin-bottom: 6px;
+            line-height: 1.4;
+        }
+        .total-price {
             font-weight: bold;
-            background-color: #fff;
+            font-size: 1rem;
+            color: #111;
+            margin-top: 10px;
+            border-top: 1px dashed #ffd8bf;
+            padding-top: 8px;
+        }
+        .unit-price {
+            font-size: 0.9rem;
             color: #d95c00;
-            border: 1px solid #ff9d5c;
-            border-radius: 6px;
-            cursor: pointer;
-            flex-shrink: 0;
-            transition: background-color 0.15s, color 0.15s;
+            margin-top: 4px;
         }
-        .copy-btn:hover {
-            background-color: #ff6b00;
-            color: #fff;
-            border-color: #ff6b00;
+        .gacha-count {
+            font-size: 0.9rem;
+            color: #0077cc;
+            margin-top: 4px;
+            font-weight: bold;
         }
-        .copy-btn.copied {
-            background-color: #2e7d32;
-            color: #fff;
-            border-color: #2e7d32;
-        }"""
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+            .container {
+                padding: 16px;
+            }
+            .form-grid-2col {
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
 
-assert '.result-box h3 {' in src
-src = src.replace('.result-box h3 {\n            margin-top: 0;\n            font-size: 0.95rem;\n            color: #d95c00;\n        }', copy_css, 1)
+<div class="container">
+    <div class="tab-menu">
+        <button type="button" class="tab-btn active" onclick="switchTab('tool1')">ガチャベース</button>
+        <button type="button" class="tab-btn" onclick="switchTab('tool2')">予算ベース</button>
+    </div>
 
-src = src.replace(
-    '<h3>プラン1：最安値 (±5枚での最安値)</h3>',
-    '<div class="result-header"><h3>プラン1：最安値 (±5枚での最安値)</h3><button type="button" class="copy-btn" onclick="copyResultBox(\'t1-result1-container\', this)">コピー</button></div>',
-    1
-)
-src = src.replace(
-    '<h3>プラン2：お得 (±30枚でのチケット単価最安値)</h3>',
-    '<div class="result-header"><h3>プラン2：お得 (±30枚でのチケット単価最安値)</h3><button type="button" class="copy-btn" onclick="copyResultBox(\'t1-result2-container\', this)">コピー</button></div>',
-    1
-)
-src = src.replace(
-    '<h3>予算-5,000円〜予算で最大チケット</h3>',
-    '<div class="result-header"><h3>予算-5,000円〜予算で最大チケット</h3><button type="button" class="copy-btn" onclick="copyResultBox(\'t2-result1-container\', this)">コピー</button></div>',
-    1
-)
-src = src.replace(
-    '<h3>予算-1万円〜予算でチケット単価最安値</h3>',
-    '<div class="result-header"><h3>予算-1万円〜予算でチケット単価最安値</h3><button type="button" class="copy-btn" onclick="copyResultBox(\'t2-result2-container\', this)">コピー</button></div>',
-    1
-)
+    <!-- ================= ガチャベース ================= -->
+    <div id="tool1-section" class="tool-section active">
+        <h2>基本設定</h2>
+        <div class="form-grid-2col">
+            <div class="form-group" style="margin-bottom:0;">
+                <label>欲しい殿堂種</label>
+                <select id="t1-hoshidendo">
+                    <option value="銃" selected>銃</option>
+                    <option value="衣装">衣装</option>
+                    <option value="車">車</option>
+                    <option value="天井">天井</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>持っている水晶</label>
+                <select id="t1-have-crystals">
+                    <option value="0" selected>0個</option>
+                    <option value="1">1個</option>
+                    <option value="2">2個</option>
+                    <option value="3">3個</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-grid-2col">
+            <div class="form-group">
+                <label>引くタイミング</label>
+                <select id="t1-hikutaimingu">
+                    <option value="初週" selected>初週</option>
+                    <option value="初週以外">初週以外</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>ガチャ開始日</label>
+                <input type="date" id="t1-kaishibi">
+            </div>
+        </div>
 
-copy_js = """function copyResultBox(containerId, btnEl) {
-  const container = document.getElementById(containerId);
-  if (!container) return;
+        <h2>手持ち・進行状況</h2>
+        <div class="form-grid-2col">
+            <div class="form-group" style="margin-bottom:0;">
+                <label>所持金券</label>
+                <input type="number" id="t1-kinken" value="0" min="0">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>現在の累計回数</label>
+                <input type="number" id="t1-ruikei" value="0" min="0">
+            </div>
+        </div>
+        <div class="form-grid-2col">
+            <div class="form-group">
+                <label>現在のEXポイント</label>
+                <input type="number" id="t1-expoint" value="0" min="0">
+            </div>
+            <div class="form-group">
+                <label>現在の通常ポイント</label>
+                <input type="number" id="t1-tuuzyoupoint" value="0" min="0">
+            </div>
+        </div>
+        <div class="form-grid-2col">
+            <div class="form-group">
+                <label>現在のEXチケット</label>
+                <input type="number" id="t1-exchiketto" value="0" min="0">
+            </div>
+            <div class="form-group">
+                <label>現在の通常チケット</label>
+                <input type="number" id="t1-tuuzyouchiketto" value="0" min="0">
+            </div>
+        </div>
 
-  const lines = [];
-  const titleEl = container.querySelector('.result-header h3');
-  if (titleEl && titleEl.textContent.trim()) {
-    lines.push(titleEl.textContent.trim());
+        <h2>限定殿堂パック</h2>
+        <div class="form-grid-2col">
+            <div class="form-group">
+                <label>限定殿堂パック 3枚の残り</label>
+                <select id="t1-pack3">
+                    <option value="1" selected>1個</option>
+                    <option value="0">0個</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>限定殿堂パック 10枚の残り</label>
+                <select id="t1-pack10">
+                    <option value="1" selected>1個</option>
+                    <option value="0">0個</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-grid-2col">
+            <div class="form-group">
+                <label>限定殿堂パック 50枚の残り</label>
+                <select id="t1-pack50">
+                    <option value="3" selected>3個</option>
+                    <option value="2">2個</option>
+                    <option value="1">1個</option>
+                    <option value="0">0個</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>限定殿堂パック 90枚の残り</label>
+                <select id="t1-pack90">
+                    <option value="3" selected>3個</option>
+                    <option value="2">2個</option>
+                    <option value="1">1個</option>
+                    <option value="0">0個</option>
+                </select>
+            </div>
+        </div>
+
+        <h2>チャージ特典</h2>
+        <div class="form-grid-2col">
+            <div class="form-group">
+                <label>還元条件1</label>
+                <input type="text" id="t1-kangen-1" value="6480金券で30枚" readonly style="background:#f0f0f0; color:#555;">
+            </div>
+            <div class="form-group">
+                <label>日数1</label>
+                <select id="t1-nissuu-1">
+                    <option value="0">0日</option>
+                    <option value="1">1日</option>
+                    <option value="2" selected>2日</option>
+                    <option value="3">3日</option>
+                    <option value="4">4日</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-grid-2col">
+            <div class="form-group">
+                <label>還元条件2</label>
+                <input type="text" id="t1-kangen-2" value="1280金券で10枚" readonly style="background:#f0f0f0; color:#555;">
+            </div>
+            <div class="form-group">
+                <label>日数2</label>
+                <select id="t1-nissuu-2">
+                    <option value="0">0日</option>
+                    <option value="1">1日</option>
+                    <option value="2" selected>2日</option>
+                    <option value="3">3日</option>
+                    <option value="4">4日</option>
+                </select>
+            </div>
+        </div>
+
+        <button type="button" id="t1-calc-btn" class="calc-btn">計算する</button>
+
+        <div class="result-box" id="t1-result1-container" style="display:none;">
+            <h3>プラン1：最安値 (±5枚での最安値)</h3>
+            <div id="t1-min-day1" class="result-item" style="display:none;"></div>
+            <div id="t1-min-day2" class="result-item" style="display:none;"></div>
+            <div id="t1-min-day3" class="result-item" style="display:none;"></div>
+            <div id="t1-min-day4" class="result-item" style="display:none;"></div>
+            <div id="t1-min-day5" class="result-item" style="display:none;"></div>
+            <div id="t1-min-day6" class="result-item" style="display:none;"></div>
+            <div id="t1-min-day7" class="result-item" style="display:none;"></div>
+            <div id="t1-min-day8" class="result-item" style="display:none;"></div>
+            <div id="t1-min-total" class="total-price"></div>
+            <div id="t1-min-unit" class="unit-price"></div>
+        </div>
+
+        <div class="result-box" id="t1-result2-container" style="display:none;">
+            <h3>プラン2：お得 (±30枚でのチケット単価最安値)</h3>
+            <div id="t1-best-day1" class="result-item" style="display:none;"></div>
+            <div id="t1-best-day2" class="result-item" style="display:none;"></div>
+            <div id="t1-best-day3" class="result-item" style="display:none;"></div>
+            <div id="t1-best-day4" class="result-item" style="display:none;"></div>
+            <div id="t1-best-day5" class="result-item" style="display:none;"></div>
+            <div id="t1-best-day6" class="result-item" style="display:none;"></div>
+            <div id="t1-best-day7" class="result-item" style="display:none;"></div>
+            <div id="t1-best-day8" class="result-item" style="display:none;"></div>
+            <div id="t1-best-total" class="total-price"></div>
+            <div id="t1-best-unit" class="unit-price"></div>
+        </div>
+    </div>
+
+    <!-- ================= 予算ベース ================= -->
+    <div id="tool2-section" class="tool-section">
+        <h2>基本設定</h2>
+        <div class="form-grid-2col">
+            <div class="form-group" style="margin-bottom:0;">
+                <label>ご予算 (円)</label>
+                <input type="number" id="t2-budget" value="65000" min="0" placeholder="例: 65000">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>現在の累計回数</label>
+                <input type="number" id="t2-ruikei" value="0" min="0" placeholder="例: 0">
+            </div>
+        </div>
+        <div class="form-grid-2col">
+            <div class="form-group">
+                <label>引くタイミング</label>
+                <select id="t2-hikutaimingu">
+                    <option value="初週">初週</option>
+                    <option value="初週以外">初週以外</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>ガチャ開始日</label>
+                <input type="date" id="t2-kaishibi">
+            </div>
+        </div>
+
+        <h2>限定殿堂パック残数</h2>
+        <div class="form-grid-2col">
+            <div class="form-group">
+                <label>限定殿堂パック 3枚の残り</label>
+                <select id="t2-pack3">
+                    <option value="0">0</option>
+                    <option value="1" selected>1</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>限定殿堂パック 10枚の残り</label>
+                <select id="t2-pack10">
+                    <option value="0">0</option>
+                    <option value="1" selected>1</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-grid-2col" style="margin-top: 12px;">
+            <div class="form-group">
+                <label>限定殿堂パック 50枚の残り</label>
+                <select id="t2-pack50">
+                    <option value="0">0</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3" selected>3</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>限定殿堂パック 90枚の残り</label>
+                <select id="t2-pack90">
+                    <option value="0">0</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3" selected>3</option>
+                </select>
+            </div>
+        </div>
+
+        <h2>チャージ特典</h2>
+        <div class="form-grid-2col">
+            <div class="form-group">
+                <label>還元条件1</label>
+                <input type="text" id="t2-kangen-1" value="6480有償で30枚" readonly style="background-color: #f0f0f0;">
+            </div>
+            <div class="form-group">
+                <label>日数1</label>
+                <select id="t2-nissuu-1">
+                    <option value="0">0</option>
+                    <option value="1">1</option>
+                    <option value="2" selected>2</option>
+                    <option value="3">3日</option>
+                    <option value="4">4日</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-grid-2col" style="margin-top: 12px;">
+            <div class="form-group">
+                <label>還元条件2</label>
+                <input type="text" id="t2-kangen-2" value="1280有償で10枚" readonly style="background-color: #f0f0f0;">
+            </div>
+            <div class="form-group">
+                <label>日数2</label>
+                <select id="t2-nissuu-2">
+                    <option value="0">0</option>
+                    <option value="1">1</option>
+                    <option value="2" selected>2</option>
+                    <option value="3">3日</option>
+                    <option value="4">4日</option>
+                </select>
+            </div>
+        </div>
+
+        <button type="button" id="t2-calc-btn" class="calc-btn">予算内で最適化して計算</button>
+
+        <div class="result-box" id="t2-result1-container" style="display:none;">
+            <h3>予算-5,000円〜予算で最大チケット</h3>
+            <div id="t2-res1-day1" class="result-item" style="display:none;"></div>
+            <div id="t2-res1-day2" class="result-item" style="display:none;"></div>
+            <div id="t2-res1-day3" class="result-item" style="display:none;"></div>
+            <div id="t2-res1-day4" class="result-item" style="display:none;"></div>
+            <div id="t2-res1-day5" class="result-item" style="display:none;"></div>
+            <div id="t2-res1-day6" class="result-item" style="display:none;"></div>
+            <div id="t2-res1-day7" class="result-item" style="display:none;"></div>
+            <div id="t2-res1-day8" class="result-item" style="display:none;"></div>
+            <div id="t2-res1-total" class="total-price"></div>
+            <div id="t2-res1-unit" class="unit-price"></div>
+            <div id="t2-res1-gacha" class="gacha-count"></div>
+        </div>
+
+        <div class="result-box" id="t2-result2-container" style="display:none;">
+            <h3>予算-1万円〜予算でチケット単価最安値</h3>
+            <div id="t2-res2-day1" class="result-item" style="display:none;"></div>
+            <div id="t2-res2-day2" class="result-item" style="display:none;"></div>
+            <div id="t2-res2-day3" class="result-item" style="display:none;"></div>
+            <div id="t2-res2-day4" class="result-item" style="display:none;"></div>
+            <div id="t2-res2-day5" class="result-item" style="display:none;"></div>
+            <div id="t2-res2-day6" class="result-item" style="display:none;"></div>
+            <div id="t2-res2-day7" class="result-item" style="display:none;"></div>
+            <div id="t2-res2-day8" class="result-item" style="display:none;"></div>
+            <div id="t2-res2-total" class="total-price"></div>
+            <div id="t2-res2-unit" class="unit-price"></div>
+            <div id="t2-res2-gacha" class="gacha-count"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function switchTab(toolName) {
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.tool-section').forEach(sec => sec.classList.remove('active'));
+
+  if (toolName === 'tool1') {
+    document.querySelector('.tab-menu button:nth-child(1)').classList.add('active');
+    document.getElementById('tool1-section').classList.add('active');
+  } else {
+    document.querySelector('.tab-menu button:nth-child(2)').classList.add('active');
+    document.getElementById('tool2-section').classList.add('active');
+  }
+}
+
+/* ================= 共通ユーティリティ & シンプル累計加算ロジック ================= */
+function formatDateJP(d) {
+  const days = ['日', '月', '火', '水', '木', '金', '土'];
+  return `${d.getMonth() + 1}/${d.getDate()}(${days[d.getDay()]})`;
+}
+
+// 週ごとの「毎週1回限りお得パック」識別用キー（購入パック側のみ使用、累計リセット分割は行わない）
+function getWeekIdentifier(dateObj) {
+  const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+  const day = d.getDay();
+  const diffToMon = (day === 0 ? -6 : 1 - day);
+  d.setDate(d.getDate() + diffToMon);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const date = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${date}`;
+}
+
+function setDefaultDates() {
+  const today = new Date();
+  const y = today.getFullYear();
+  const m = String(today.getMonth() + 1).padStart(2, '0');
+  const d = String(today.getDate()).padStart(2, '0');
+  const str = `${y}-${m}-${d}`;
+  const el1 = document.getElementById('t1-kaishibi');
+  const el2 = document.getElementById('t2-kaishibi');
+  if (el1 && !el1.value) el1.value = str;
+  if (el2 && !el2.value) el2.value = str;
+}
+
+// 到達ライン(10 / 20 / 50 / 70 / 100)に応じたシンプル加算テーブル
+// 10回以上:+1 / 20回以上:+2 / 50回以上:+3 / 70回以上:+5 / 100回以上:+8
+const SIMPLE_RUIKEI_TABLE = [
+  { pulls: 100, bonus: 8 },
+  { pulls: 70,  bonus: 5 },
+  { pulls: 50,  bonus: 3 },
+  { pulls: 20,  bonus: 2 },
+  { pulls: 10,  bonus: 1 }
+];
+
+function getSimpleRuikeiBonus(currentRuikei, addedPulls) {
+  const startR = Math.max(0, Math.floor(currentRuikei || 0));
+  const endR = Math.max(startR, startR + Math.max(0, Math.floor(addedPulls || 0)));
+  if (endR <= startR) return 0;
+
+  let startBonus = 0;
+  for (const row of SIMPLE_RUIKEI_TABLE) {
+    if (startR >= row.pulls) {
+      startBonus = row.bonus;
+      break;
+    }
   }
 
-  container.querySelectorAll('.result-item, .total-price, .unit-price, .gacha-count').forEach(el => {
-    if (el.style.display !== 'none' && el.textContent && el.textContent.trim()) {
-      lines.push(el.textContent.trim());
+  let endBonus = 0;
+  for (const row of SIMPLE_RUIKEI_TABLE) {
+    if (endR >= row.pulls) {
+      endBonus = row.bonus;
+      break;
     }
+  }
+
+  return Math.max(0, endBonus - startBonus);
+}
+
+/* ================= ガチャベース ロジック ================= */
+function t1_getVal(id) {
+  const el = document.getElementById("t1-" + id);
+  return el ? el.value : "";
+}
+
+function t1_getNum(id, maxLimit = 999999) {
+  const el = document.getElementById("t1-" + id);
+  if (!el) return 0;
+  const val = parseInt(String(el.value).replace(/,/g, ""), 10);
+  return isNaN(val) ? 0 : Math.min(Math.max(val, 0), maxLimit);
+}
+
+function t1_parseDate(id) {
+  const raw = String(t1_getVal(id)).trim();
+  if (!raw) return new Date();
+  const clean = raw.replace(/[^0-9]/g, "");
+  if (clean.length === 8) {
+    const y = parseInt(clean.slice(0, 4), 10);
+    const m = parseInt(clean.slice(4, 6), 10) - 1;
+    const d = parseInt(clean.slice(6, 8), 10);
+    return new Date(y, m, d);
+  }
+  const parsed = new Date(raw);
+  return isNaN(parsed.getTime()) ? new Date() : parsed;
+}
+
+const t1_rewardSteps = [
+  { threshold: 180, tickets: 2 },
+  { threshold: 680, tickets: 3 },
+  { threshold: 1280, tickets: 5 },
+  { threshold: 3280, tickets: 10 },
+  { threshold: 6480, tickets: 10 }
+];
+
+function t1_getBonusTicketsForPaid(paidAmount) {
+  let totalBonus = 0;
+  for (let step of t1_rewardSteps) {
+    if (paidAmount >= step.threshold) {
+      totalBonus += step.tickets;
+    }
+  }
+  return totalBonus;
+}
+
+function t1_mergeBreakdownLabels(labels) {
+  const counts = {};
+  const order = [];
+  for (let raw of labels) {
+    const match = String(raw).match(/^(.*)[×x](\d+)$/);
+    if (match) {
+      const name = match[1].trim();
+      const cnt = parseInt(match[2], 10);
+      if (!(name in counts)) {
+        counts[name] = 0;
+        order.push(name);
+      }
+      counts[name] += cnt;
+    } else {
+      const name = String(raw).trim();
+      if (!name) continue;
+      if (!(name in counts)) {
+        counts[name] = 0;
+        order.push(name);
+      }
+      counts[name] += 1;
+    }
+  }
+  return order.map(name => `${name}×${counts[name]}`);
+}
+
+function t1_getOptimalChargeComposition(targetPaid, useWeekly) {
+  if (targetPaid <= 0) {
+    return { price: 0, paid: 0, totalTickets: 0, breakdown: [], achievedPaid: 0 };
+  }
+
+  let paid = 0;
+  let price = 0;
+  let totalTickets = 0;
+  let rawBreakdown = [];
+
+  if (useWeekly && targetPaid >= 5000) {
+    paid = 5000;
+    price = 10000;
+    totalTickets = Math.floor(6280 / 100);
+    rawBreakdown.push("毎週1回限りお得パック(6280金券)×1");
+  }
+
+  let counts = { "10,000円パック": 0, "2,400円パック": 0, "480円パック": 0, "160円パック": 0 };
+  while (paid < targetPaid) {
+    if (targetPaid - paid >= 5000) {
+      paid += 5000; price += 10000; totalTickets += Math.floor(5780 / 100); counts["10,000円パック"]++;
+    } else if (targetPaid - paid >= 1200) {
+      paid += 1200; price += 2400; totalTickets += Math.floor(1325 / 100); counts["2,400円パック"]++;
+    } else if (targetPaid - paid >= 240) {
+      paid += 240; price += 480; totalTickets += Math.floor(252 / 100); counts["480円パック"]++;
+    } else {
+      paid += 80; price += 160; totalTickets += Math.floor(85 / 100); counts["160円パック"]++;
+    }
+  }
+
+  Object.keys(counts).forEach(k => {
+    if (counts[k] > 0) rawBreakdown.push(`${k}×${counts[k]}`);
   });
 
-  const textToCopy = lines.join('\\n');
-  if (!textToCopy) return;
-
-  const onSuccess = () => {
-    if (!btnEl) return;
-    const prevText = btnEl.textContent;
-    btnEl.textContent = 'コピー済み';
-    btnEl.classList.add('copied');
-    setTimeout(() => {
-      btnEl.textContent = prevText;
-      btnEl.classList.remove('copied');
-    }, 1500);
+  const bonus = t1_getBonusTicketsForPaid(paid);
+  return {
+    price,
+    paid,
+    totalTickets: totalTickets + bonus,
+    breakdown: t1_mergeBreakdownLabels(rawBreakdown),
+    achievedPaid: targetPaid
   };
+}
 
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(textToCopy).then(onSuccess).catch(() => {
-      fallbackCopyText(textToCopy, onSuccess);
-    });
+function t1_generateChargeSequences(maxCaps) {
+  if (!maxCaps || maxCaps.length === 0) {
+    return [[]];
+  }
+  const steps = [0, 180, 680, 1280, 3280, 6480];
+  let results = [];
+
+  function backtrack(dayIdx, currentSeq, prevVal) {
+    if (dayIdx === maxCaps.length) {
+      let trimmed = [...currentSeq];
+      while (trimmed.length > 0 && trimmed[trimmed.length - 1] === 0) {
+        trimmed.pop();
+      }
+      if (!trimmed.includes(0)) {
+        results.push(trimmed);
+      }
+      return;
+    }
+    const cap = maxCaps[dayIdx];
+    const validSteps = [...new Set([...steps, cap])].filter(s => s <= cap && s <= prevVal).sort((a, b) => b - a);
+    for (let s of validSteps) {
+      currentSeq.push(s);
+      backtrack(dayIdx + 1, currentSeq, s);
+      currentSeq.pop();
+    }
+  }
+
+  backtrack(0, [], 999999);
+  const uniqueMap = new Map();
+  for (let seq of results) {
+    uniqueMap.set(seq.join(','), seq);
+  }
+  const list = Array.from(uniqueMap.values());
+  return list.length > 0 ? list : [[]];
+}
+
+function t1_buildLimitedPool(limitedPacks) {
+  let pool = [];
+  limitedPacks.forEach(p => {
+    const limit = (p.tickets === 3 || p.tickets === 10) ? Math.min(p.remain, 1) : Math.min(p.remain, 3);
+    for (let i = 0; i < limit; i++) {
+      pool.push({ name: p.name, price: p.price, tickets: p.tickets });
+    }
+  });
+  return pool.sort((a, b) => (a.price / a.tickets) - (b.price / b.tickets));
+}
+
+function t1_evaluateCandidate(mode, totalPrice, effectiveTickets, actualDays, bestScore, bestDaysCount, bestScheduleData) {
+  if (mode === 'min') {
+    if (totalPrice < bestScore) return true;
+    if (totalPrice === bestScore) {
+      if (actualDays < bestDaysCount) return true;
+      if (actualDays === bestDaysCount && (!bestScheduleData || effectiveTickets > bestScheduleData.effectiveTickets)) return true;
+    }
+    return false;
   } else {
-    fallbackCopyText(textToCopy, onSuccess);
+    const unitPrice = effectiveTickets > 0 ? (totalPrice / effectiveTickets) : 1e15;
+    const prevUnitPrice = bestScore;
+    if (unitPrice < prevUnitPrice - 1e-9) return true;
+    if (Math.abs(unitPrice - prevUnitPrice) <= 1e-9) {
+      if (!bestScheduleData || effectiveTickets > bestScheduleData.effectiveTickets) return true;
+      if (effectiveTickets === bestScheduleData.effectiveTickets && totalPrice < bestScheduleData.totalPrice) return true;
+    }
+    return false;
   }
 }
 
-function fallbackCopyText(text, onSuccess) {
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.position = 'fixed';
-  ta.style.left = '-9999px';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
+function t1_buildScheduleForMode(mode, netTargetTickets, startDate, cond1, t1, days1, cond2, t2, days2, limitedPacks, context) {
+  const baseDate = new Date(startDate);
+  const tolMin = (mode === 'min') ? 5 : 30;
+  const tolMax = (mode === 'min') ? 5 : 30;
+  const globalMinTickets = Math.max(0, netTargetTickets - tolMin);
+  const globalMaxTickets = netTargetTickets + tolMax;
+
+  if (netTargetTickets === 0) {
+    const addedPulls = Math.floor(context.directHeldTickets / context.ticketRate);
+    const ruikeiBonus = getSimpleRuikeiBonus(context.ruikei, addedPulls);
+    return {
+      schedule: [{
+        dateStr: formatDateJP(baseDate),
+        desc: "購入なし (手持ち分で達成)",
+        tickets: 0,
+        price: 0
+      }],
+      totalTickets: 0,
+      effectiveTickets: ruikeiBonus,
+      totalPrice: 0,
+      ruikeiBonus: ruikeiBonus,
+      addedPulls: addedPulls
+    };
+  }
+
+  const maxCaps = [];
+  for (let i = 0; i < days1; i++) maxCaps.push(cond1);
+  for (let i = 0; i < days2; i++) maxCaps.push(cond2);
+  maxCaps.sort((a, b) => b - a);
+
+  const candidateSequences = t1_generateChargeSequences(maxCaps);
+  const sortedLimited = t1_buildLimitedPool(limitedPacks);
+
+  const normalPool = [
+    { name: "10,000円パック", price: 10000, tickets: Math.floor(5780 / 100) },
+    { name: "5,000円パック", price: 5000, tickets: Math.floor(2840 / 100) },
+    { name: "2,400円パック", price: 2400, tickets: Math.floor(1325 / 100) },
+    { name: "1,500円パック", price: 1500, tickets: Math.floor(820 / 100) },
+    { name: "480円パック", price: 480, tickets: Math.floor(252 / 100) }
+  ];
+
+  let subsetList = [];
+  for (let i = 0; i <= sortedLimited.length; i++) {
+    subsetList.push(sortedLimited.slice(0, i));
+  }
+  const subsetLimit = Math.min(sortedLimited.length, 10);
+  for (let mask = 0; mask < (1 << subsetLimit); mask++) {
+    let sub = [];
+    for (let j = 0; j < subsetLimit; j++) {
+      if ((mask & (1 << j)) !== 0) sub.push(sortedLimited[j]);
+    }
+    subsetList.push(sub);
+  }
+
+  let bestScore = 1e15;
+  let bestDaysCount = 999;
+  let bestScheduleData = null;
+
+  for (let seq of candidateSequences) {
+    const activeDays = seq.length;
+    if (activeDays === 0) {
+      // チャージ特典日数0日の場合：開始日1日分で限定パック・通常パックから最適化
+      const d0 = new Date(baseDate);
+      const day0Info = {
+        dateObj: d0,
+        dateStr: formatDateJP(d0),
+        weekKey: getWeekIdentifier(d0),
+        targetPaid: 0,
+        canWeekly: false,
+        useWeekly: false,
+        chargePrice: 0,
+        chargeTickets: 0,
+        chargeBreakdown: []
+      };
+
+      for (let subPacks of subsetList) {
+        let subPrice = 0;
+        let subTickets = 0;
+        let subPackList = [];
+        let subBreakdown = [];
+
+        subPacks.forEach(p => {
+          subPrice += p.price;
+          subTickets += p.tickets;
+          subPackList.push(p.name);
+        });
+
+        const estMaxBonus = 8;
+        const preliminaryMin = Math.max(0, globalMinTickets - estMaxBonus);
+        if (subTickets < preliminaryMin) {
+          let needed = preliminaryMin - subTickets;
+          let addedMap = {};
+          while (needed > 0) {
+            let sel = normalPool[0];
+            if (needed <= 3) sel = normalPool[4];
+            else if (needed <= 8) sel = normalPool[3];
+            else if (needed <= 14) sel = normalPool[2];
+            else if (needed <= 28) sel = normalPool[1];
+
+            subPrice += sel.price;
+            subTickets += sel.tickets;
+            needed -= sel.tickets;
+            addedMap[sel.name] = (addedMap[sel.name] || 0) + 1;
+          }
+          Object.keys(addedMap).forEach(k => {
+            subBreakdown.push(`${k}×${addedMap[k]}`);
+          });
+        }
+
+        const totalPulls = Math.floor((context.directHeldTickets + subTickets) / context.ticketRate);
+        let ruikeiBonus = getSimpleRuikeiBonus(context.ruikei, totalPulls);
+
+        if (subTickets + ruikeiBonus < globalMinTickets) {
+          let shortTickets = globalMinTickets - (subTickets + ruikeiBonus);
+          let addedMap2 = {};
+          while (shortTickets > 0) {
+            let sel = normalPool[0];
+            if (shortTickets <= 3) sel = normalPool[4];
+            else if (shortTickets <= 8) sel = normalPool[3];
+            else if (shortTickets <= 14) sel = normalPool[2];
+            else if (shortTickets <= 28) sel = normalPool[1];
+
+            subPrice += sel.price;
+            subTickets += sel.tickets;
+            shortTickets -= sel.tickets;
+            addedMap2[sel.name] = (addedMap2[sel.name] || 0) + 1;
+          }
+          Object.keys(addedMap2).forEach(k => {
+            subBreakdown.push(`${k}×${addedMap2[k]}`);
+          });
+          const updatedPulls = Math.floor((context.directHeldTickets + subTickets) / context.ticketRate);
+          ruikeiBonus = getSimpleRuikeiBonus(context.ruikei, updatedPulls);
+        }
+
+        const finalPulls = Math.floor((context.directHeldTickets + subTickets) / context.ticketRate);
+        const effectiveTickets = subTickets + ruikeiBonus;
+        const mergedBreakdown = t1_mergeBreakdownLabels(subBreakdown);
+
+        if (effectiveTickets >= globalMinTickets && effectiveTickets <= globalMaxTickets) {
+          if (t1_evaluateCandidate(mode, subPrice, effectiveTickets, 1, bestScore, bestDaysCount, bestScheduleData)) {
+            bestScore = (mode === 'min') ? subPrice : (effectiveTickets > 0 ? (subPrice / effectiveTickets) : 1e15);
+            bestDaysCount = 1;
+
+            let packSummary = {};
+            subPackList.forEach(name => { packSummary[name] = (packSummary[name] || 0) + 1; });
+            let packStrs = [];
+            Object.keys(packSummary).forEach(k => packStrs.push(`${k}×${packSummary[k]}`));
+
+            let descParts0 = [];
+            if (packStrs.length > 0) descParts0.push(`限定パック [${packStrs.join(' ・ ')}]`);
+            if (mergedBreakdown.length > 0) descParts0.push(`追加パック構成 ・ [${mergedBreakdown.join(' ・ ')}]`);
+            if (descParts0.length === 0) descParts0.push("購入なし (手持ち分で達成)");
+
+            bestScheduleData = {
+              schedule: [{
+                dateStr: day0Info.dateStr,
+                desc: descParts0.join(' ＋ '),
+                tickets: subTickets,
+                price: subPrice
+              }],
+              totalTickets: subTickets,
+              effectiveTickets: effectiveTickets,
+              totalPrice: subPrice,
+              ruikeiBonus: ruikeiBonus,
+              addedPulls: finalPulls
+            };
+          }
+        }
+      }
+      continue;
+    }
+
+    const dayWeekKeys = seq.map((targetPaid, idx) => {
+      const d = new Date(baseDate);
+      d.setDate(d.getDate() + idx);
+      return {
+        dateObj: d,
+        dateStr: formatDateJP(d),
+        weekKey: getWeekIdentifier(d),
+        targetPaid: targetPaid,
+        canWeekly: targetPaid >= 5000
+      };
+    });
+
+    function searchWeeklyChoices(dayIdx, usedWeeks, chosenWeeklyFlags) {
+      if (dayIdx === dayWeekKeys.length) {
+        const dayCharges = dayWeekKeys.map((info, i) => {
+          const useW = chosenWeeklyFlags[i];
+          const res = t1_getOptimalChargeComposition(info.targetPaid, useW);
+          return {
+            ...info,
+            useWeekly: useW,
+            chargePrice: res.price,
+            chargeTickets: res.totalTickets,
+            chargeBreakdown: res.breakdown
+          };
+        });
+
+        const laterTickets = dayCharges.slice(1).reduce((acc, r) => acc + r.chargeTickets, 0);
+        const laterPrice = dayCharges.slice(1).reduce((acc, r) => acc + r.chargePrice, 0);
+        const day0 = dayCharges[0];
+
+        for (let subPacks of subsetList) {
+          let subPrice = day0.chargePrice;
+          let subTickets = day0.chargeTickets;
+          let subPackList = [];
+          let subBreakdown = [...day0.chargeBreakdown];
+
+          subPacks.forEach(p => {
+            subPrice += p.price;
+            subTickets += p.tickets;
+            subPackList.push(p.name);
+          });
+
+          const estMaxBonus = 8;
+          const preliminaryMin = Math.max(0, globalMinTickets - estMaxBonus);
+          const currentTotalTickets = subTickets + laterTickets;
+
+          if (currentTotalTickets < preliminaryMin) {
+            let needed = preliminaryMin - currentTotalTickets;
+            let addedMap = {};
+            while (needed > 0) {
+              let sel = normalPool[0];
+              if (needed <= 3) sel = normalPool[4];
+              else if (needed <= 8) sel = normalPool[3];
+              else if (needed <= 14) sel = normalPool[2];
+              else if (needed <= 28) sel = normalPool[1];
+
+              subPrice += sel.price;
+              subTickets += sel.tickets;
+              needed -= sel.tickets;
+              addedMap[sel.name] = (addedMap[sel.name] || 0) + 1;
+            }
+            Object.keys(addedMap).forEach(k => {
+              subBreakdown.push(`${k}×${addedMap[k]}`);
+            });
+          }
+
+          let purchasedTickets = subTickets + laterTickets;
+          let totalPrice = subPrice + laterPrice;
+
+          const totalPulls = Math.floor((context.directHeldTickets + purchasedTickets) / context.ticketRate);
+          let ruikeiBonus = getSimpleRuikeiBonus(context.ruikei, totalPulls);
+
+          if (purchasedTickets + ruikeiBonus < globalMinTickets) {
+            let shortTickets = globalMinTickets - (purchasedTickets + ruikeiBonus);
+            let addedMap2 = {};
+            while (shortTickets > 0) {
+              let sel = normalPool[0];
+              if (shortTickets <= 3) sel = normalPool[4];
+              else if (shortTickets <= 8) sel = normalPool[3];
+              else if (shortTickets <= 14) sel = normalPool[2];
+              else if (shortTickets <= 28) sel = normalPool[1];
+
+              subPrice += sel.price;
+              subTickets += sel.tickets;
+              shortTickets -= sel.tickets;
+              addedMap2[sel.name] = (addedMap2[sel.name] || 0) + 1;
+            }
+            Object.keys(addedMap2).forEach(k => {
+              subBreakdown.push(`${k}×${addedMap2[k]}`);
+            });
+            purchasedTickets = subTickets + laterTickets;
+            totalPrice = subPrice + laterPrice;
+            const updatedPulls = Math.floor((context.directHeldTickets + purchasedTickets) / context.ticketRate);
+            ruikeiBonus = getSimpleRuikeiBonus(context.ruikei, updatedPulls);
+          }
+
+          const finalPulls = Math.floor((context.directHeldTickets + purchasedTickets) / context.ticketRate);
+          const effectiveTickets = purchasedTickets + ruikeiBonus;
+
+          subBreakdown = t1_mergeBreakdownLabels(subBreakdown);
+
+          if (effectiveTickets >= globalMinTickets && effectiveTickets <= globalMaxTickets) {
+            if (t1_evaluateCandidate(mode, totalPrice, effectiveTickets, activeDays, bestScore, bestDaysCount, bestScheduleData)) {
+              bestScore = (mode === 'min') ? totalPrice : (effectiveTickets > 0 ? (totalPrice / effectiveTickets) : 1e15);
+              bestDaysCount = activeDays;
+
+              let packSummary = {};
+              subPackList.forEach(name => { packSummary[name] = (packSummary[name] || 0) + 1; });
+              let packStrs = [];
+              Object.keys(packSummary).forEach(k => packStrs.push(`${k}×${packSummary[k]}`));
+
+              let descParts0 = [];
+              if (packStrs.length > 0) {
+                descParts0.push(`限定パック [${packStrs.join(' ・ ')}]`);
+              }
+              if (subBreakdown.length > 0) {
+                const label = day0.targetPaid > 0 ? `チャージ特典 (${day0.targetPaid}金券達成)` : `追加パック構成`;
+                descParts0.push(`${label} ・ [${subBreakdown.join(' ・ ')}]`);
+              }
+              if (descParts0.length === 0) descParts0.push("購入なし (手持ち分で達成)");
+
+              const schedule = [{
+                dateStr: day0.dateStr,
+                desc: descParts0.join(' ＋ '),
+                tickets: subTickets,
+                price: subPrice
+              }];
+
+              for (let i = 1; i < dayCharges.length; i++) {
+                const r = dayCharges[i];
+                const mergedDayBreakdown = t1_mergeBreakdownLabels(r.chargeBreakdown);
+                schedule.push({
+                  dateStr: r.dateStr,
+                  desc: `チャージ特典 (${r.targetPaid}金券達成) ・ [${mergedDayBreakdown.join(' ・ ')}]`,
+                  tickets: r.chargeTickets,
+                  price: r.chargePrice
+                });
+              }
+
+              bestScheduleData = {
+                schedule: schedule,
+                totalTickets: purchasedTickets,
+                effectiveTickets: effectiveTickets,
+                totalPrice: totalPrice,
+                ruikeiBonus: ruikeiBonus,
+                addedPulls: finalPulls
+              };
+            }
+          }
+        }
+        return;
+      }
+
+      const info = dayWeekKeys[dayIdx];
+      if (info.canWeekly && !usedWeeks.has(info.weekKey)) {
+        usedWeeks.add(info.weekKey);
+        chosenWeeklyFlags.push(true);
+        searchWeeklyChoices(dayIdx + 1, usedWeeks, chosenWeeklyFlags);
+        chosenWeeklyFlags.pop();
+        usedWeeks.delete(info.weekKey);
+      }
+      chosenWeeklyFlags.push(false);
+      searchWeeklyChoices(dayIdx + 1, usedWeeks, chosenWeeklyFlags);
+      chosenWeeklyFlags.pop();
+    }
+
+    searchWeeklyChoices(0, new Set(), []);
+  }
+
+  return bestScheduleData;
+}
+
+function t1_outputResult(prefix, data, rawTargetTickets, currentRuikei) {
+  const container = document.getElementById(prefix === 'min' ? 't1-result1-container' : 't1-result2-container');
+  if (container) container.style.display = "block";
+
+  if (!data) {
+    for (let i = 1; i <= 8; i++) {
+      const el = document.getElementById(`t1-${prefix}-day${i}`);
+      if (el) {
+        el.textContent = "";
+        el.style.display = "none";
+      }
+    }
+    const totalEl = document.getElementById(`t1-${prefix}-total`);
+    if (totalEl) {
+      totalEl.textContent = `目標必要枚数: ${rawTargetTickets}枚 / 許容範囲内で条件を満たすプランが見つかりませんでした（日数やパック残数を見直してください）`;
+    }
+    const unitEl = document.getElementById(`t1-${prefix}-unit`);
+    if (unitEl) unitEl.textContent = "";
+    return;
+  }
+
+  for (let i = 1; i <= 8; i++) {
+    const el = document.getElementById(`t1-${prefix}-day${i}`);
+    if (el) {
+      const row = data.schedule[i - 1];
+      if (row) {
+        el.textContent = `${i}日目 (${row.dateStr})：${row.desc} ／ +${row.tickets}枚 ／ ${row.price.toLocaleString()}円`;
+        el.style.display = "block";
+      } else {
+        el.textContent = "";
+        el.style.display = "none";
+      }
+    }
+  }
+
+  const totalEl = document.getElementById(`t1-${prefix}-total`);
+  if (totalEl) {
+    const bonusStr = (data.ruikeiBonus > 0) ? `（購入${data.totalTickets}枚 + 累計還元${data.ruikeiBonus}枚）` : "";
+    totalEl.textContent = `目標必要枚数: ${rawTargetTickets}枚 / 実質獲得: ${data.effectiveTickets}枚${bonusStr} / 合計金額: ${data.totalPrice.toLocaleString()}円`;
+  }
+
+  const unitEl = document.getElementById(`t1-${prefix}-unit`);
+  if (unitEl) {
+    const unitPrice = data.effectiveTickets > 0 ? (data.totalPrice / data.effectiveTickets).toFixed(1) : "0.0";
+    unitEl.textContent = `殿堂チケット1枚あたりの実質単価： 約 ${unitPrice} 円/枚`;
+  }
+}
+
+function t1_keisanJikkou() {
   try {
-    document.execCommand('copy');
-    if (onSuccess) onSuccess();
+    const dendo = String(t1_getVal("hoshidendo"));
+    const haveCrystals = t1_getNum("have-crystals");
+    const timing = String(t1_getVal("hikutaimingu"));
+    const startDate = t1_parseDate("kaishibi");
+
+    const kinken = t1_getNum("kinken");
+    const ruikei = t1_getNum("ruikei");
+    const expoint = t1_getNum("expoint");
+    const tuuzyoupoint = t1_getNum("tuuzyoupoint");
+    const exchiketto = t1_getNum("exchiketto");
+    const tuuzyouchiketto = t1_getNum("tuuzyouchiketto");
+
+    const limitedPacks = [
+      { name: "限定3枚", price: 100, tickets: 3, remain: t1_getNum("pack3", 1) },
+      { name: "限定10枚", price: 1000, tickets: 10, remain: t1_getNum("pack10", 1) },
+      { name: "限定50枚", price: 8300, tickets: 50, remain: t1_getNum("pack50", 3) },
+      { name: "限定90枚", price: 14800, tickets: 90, remain: t1_getNum("pack90", 3) }
+    ];
+
+    const isFirstWeek = timing.includes("初週") && !timing.includes("以外");
+    const ticketRate = isFirstWeek ? 0.8 : 1.0;
+    const isTenjou = dendo === "天井";
+
+    let netTargetTickets = 0;
+    let directHeldTickets = 0;
+
+    if (isTenjou) {
+      const remExPt = Math.max(0, 600 - expoint);
+      const baseRequiredTickets = Math.ceil(remExPt * ticketRate);
+      const heldTicketsFromKinken = Math.floor(kinken / 100);
+      directHeldTickets = exchiketto + heldTicketsFromKinken;
+      netTargetTickets = Math.max(0, baseRequiredTickets - directHeldTickets);
+    } else {
+      const requiredCrystalsTotal = dendo.includes("車") ? 4 : 3;
+      const netNeededCrystals = Math.max(0, requiredCrystalsTotal - haveCrystals);
+
+      const targetNormalPt = netNeededCrystals * 250;
+      const totalRequiredExPt = targetNormalPt * 0.8;
+      const heldExPtFromNormal = tuuzyoupoint * 0.8;
+      const totalHeldExPt = expoint + heldExPtFromNormal;
+
+      const baseRequiredTickets = Math.ceil(totalRequiredExPt * ticketRate);
+      const heldTicketsFromKinken = Math.floor(kinken / 100);
+      directHeldTickets = exchiketto + tuuzyouchiketto + heldTicketsFromKinken;
+
+      const heldTicketsFromPt = Math.floor(totalHeldExPt * ticketRate);
+      const heldDeductionTickets = directHeldTickets + heldTicketsFromPt;
+      netTargetTickets = Math.max(0, baseRequiredTickets - heldDeductionTickets);
+    }
+
+    const context = {
+      isFirstWeek,
+      ticketRate,
+      ruikei,
+      directHeldTickets
+    };
+
+    const [t1, cond1] = [30, 6480];
+    const days1 = t1_getNum("nissuu-1");
+    const [t2, cond2] = [10, 1280];
+    const days2 = t1_getNum("nissuu-2");
+
+    const plan1 = t1_buildScheduleForMode('min', netTargetTickets, startDate, cond1, t1, days1, cond2, t2, days2, limitedPacks, context);
+    const plan2 = t1_buildScheduleForMode('best', netTargetTickets, startDate, cond1, t1, days1, cond2, t2, days2, limitedPacks, context);
+
+    t1_outputResult("min", plan1, netTargetTickets, ruikei);
+    t1_outputResult("best", plan2, netTargetTickets, ruikei);
   } catch (e) {
-    alert('コピーに失敗しました');
-  } finally {
-    document.body.removeChild(ta);
+    console.error(e);
+    alert("計算結果の算出時にエラーが発生しました: " + e.message);
   }
 }
 
-"""
+/* ================= 予算ベース ロジック ================= */
+function t2_getVal(id) {
+  const el = document.getElementById("t2-" + id);
+  return el ? el.value : "";
+}
 
-assert 'function switchTab(toolName) {' in src
-src = src.replace('function switchTab(toolName) {', copy_js + 'function switchTab(toolName) {', 1)
+function t2_getNum(id, maxLimit = 99999999) {
+  const el = document.getElementById("t2-" + id);
+  if (!el) return 0;
+  const val = parseInt(String(el.value).replace(/,/g, ""), 10);
+  return isNaN(val) ? 0 : Math.min(Math.max(val, 0), maxLimit);
+}
 
-out_filename = 'gacha-calculator-v5.html'
-with open(out_filename, 'w', encoding='utf-8') as f:
-    f.write(src)
+function t2_parseDate(id) {
+  const raw = String(t2_getVal(id)).trim();
+  if (!raw) return new Date();
+  const clean = raw.replace(/[^0-9]/g, "");
+  if (clean.length === 8) {
+    const y = parseInt(clean.slice(0, 4), 10);
+    const m = parseInt(clean.slice(4, 6), 10) - 1;
+    const d = parseInt(clean.slice(6, 8), 10);
+    return new Date(y, m, d);
+  }
+  const parsed = new Date(raw);
+  return isNaN(parsed.getTime()) ? new Date() : parsed;
+}
 
-print("Success:", out_filename, "Length:", len(src))
+const t2_rewardSteps = [
+  { threshold: 180, tickets: 2 },
+  { threshold: 680, tickets: 3 },
+  { threshold: 1280, tickets: 5 },
+  { threshold: 3280, tickets: 10 },
+  { threshold: 6480, tickets: 10 }
+];
+
+function t2_getBonusTicketsForPaid(paidAmount) {
+  let totalBonus = 0;
+  for (let step of t2_rewardSteps) {
+    if (paidAmount >= step.threshold) {
+      totalBonus += step.tickets;
+    }
+  }
+  return totalBonus;
+}
+
+function t2_getOptimalChargeComposition(targetPaid, useWeekly) {
+  if (targetPaid <= 0) {
+    return { price: 0, paid: 0, totalTickets: 0, breakdown: [], achievedPaid: 0 };
+  }
+
+  let paid = 0;
+  let price = 0;
+  let totalTickets = 0;
+  let breakdown = [];
+
+  if (useWeekly && targetPaid >= 5000) {
+    paid = 5000;
+    price = 10000;
+    totalTickets = Math.floor(6280 / 100);
+    breakdown.push("毎週1回限りお得パック(6280金券)×1");
+  }
+
+  let counts = { "10,000円パック": 0, "2,400円パック": 0, "480円パック": 0, "160円パック": 0 };
+  while (paid < targetPaid) {
+    if (targetPaid - paid >= 5000) {
+      paid += 5000; price += 10000; totalTickets += Math.floor(5780 / 100); counts["10,000円パック"]++;
+    } else if (targetPaid - paid >= 1200) {
+      paid += 1200; price += 2400; totalTickets += Math.floor(1325 / 100); counts["2,400円パック"]++;
+    } else if (targetPaid - paid >= 240) {
+      paid += 240; price += 480; totalTickets += Math.floor(252 / 100); counts["480円パック"]++;
+    } else {
+      paid += 80; price += 160; totalTickets += Math.floor(85 / 100); counts["160円パック"]++;
+    }
+  }
+
+  Object.keys(counts).forEach(k => {
+    if (counts[k] > 0) breakdown.push(`${k}×${counts[k]}`);
+  });
+
+  const bonus = t2_getBonusTicketsForPaid(paid);
+  return { price, paid, totalTickets: totalTickets + bonus, breakdown, achievedPaid: targetPaid };
+}
+
+function t2_generateChargeSequences(maxCaps) {
+  if (!maxCaps || maxCaps.length === 0) {
+    return [[]];
+  }
+  const steps = [0, 180, 680, 1280, 3280, 6480];
+  let results = [];
+
+  function backtrack(dayIdx, currentSeq, prevVal) {
+    if (dayIdx === maxCaps.length) {
+      let trimmed = [...currentSeq];
+      while (trimmed.length > 0 && trimmed[trimmed.length - 1] === 0) {
+        trimmed.pop();
+      }
+      if (!trimmed.includes(0)) {
+        results.push(trimmed);
+      }
+      return;
+    }
+    const cap = maxCaps[dayIdx];
+    const validSteps = [...new Set([...steps, cap])].filter(s => s <= cap && s <= prevVal).sort((a, b) => b - a);
+    for (let s of validSteps) {
+      currentSeq.push(s);
+      backtrack(dayIdx + 1, currentSeq, s);
+      currentSeq.pop();
+    }
+  }
+
+  backtrack(0, [], 999999);
+  const uniqueMap = new Map();
+  for (let seq of results) {
+    uniqueMap.set(seq.join(','), seq);
+  }
+  const list = Array.from(uniqueMap.values());
+  return list.length > 0 ? list : [[]];
+}
+
+function t2_buildScheduleForBudget(mode, minBudget, maxBudget, startDate, cond1, t1, days1, cond2, t2, days2, limitedPacks, context) {
+  const baseDate = new Date(startDate);
+  const maxCaps = [];
+  for (let i = 0; i < days1; i++) maxCaps.push(cond1);
+  for (let i = 0; i < days2; i++) maxCaps.push(cond2);
+  maxCaps.sort((a, b) => b - a);
+
+  const candidateSequences = t2_generateChargeSequences(maxCaps);
+
+  let availablePacks = [];
+  limitedPacks.forEach(p => {
+    const limit = (p.tickets === 3 || p.tickets === 10) ? Math.min(p.remain, 1) : Math.min(p.remain, 3);
+    for (let i = 0; i < limit; i++) {
+      availablePacks.push({ name: p.name, price: p.price, tickets: p.tickets });
+    }
+  });
+  availablePacks.sort((a, b) => (a.price / a.tickets) - (b.price / b.tickets));
+
+  const normalPool = [
+    { name: "10,000円パック", price: 10000, tickets: Math.floor(5780 / 100) },
+    { name: "5,000円パック", price: 5000, tickets: Math.floor(2840 / 100) },
+    { name: "2,400円パック", price: 2400, tickets: Math.floor(1325 / 100) },
+    { name: "1,500円パック", price: 1500, tickets: Math.floor(820 / 100) },
+    { name: "480円パック", price: 480, tickets: Math.floor(252 / 100) },
+    { name: "160円パック", price: 160, tickets: Math.floor(85 / 100) }
+  ];
+
+  let bestScore = (mode === 'max_tickets') ? -1 : 1e15;
+  let bestScheduleData = null;
+
+  for (let seq of candidateSequences) {
+    const activeDays = seq.length;
+    if (activeDays === 0) {
+      const d0 = new Date(baseDate);
+      const day0Schedule = [{
+        dateStr: formatDateJP(d0),
+        desc: "チャージ特典なし（パック購入のみ）",
+        tickets: 0,
+        price: 0
+      }];
+
+      let subsetList0 = [];
+      for (let i = 0; i <= availablePacks.length; i++) {
+        subsetList0.push(availablePacks.slice(0, i));
+      }
+      const subsetLimit0 = Math.min(availablePacks.length, 10);
+      for (let mask = 0; mask < (1 << subsetLimit0); mask++) {
+        let sub = [];
+        for (let j = 0; j < subsetLimit0; j++) {
+          if ((mask & (1 << j)) !== 0) sub.push(availablePacks[j]);
+        }
+        subsetList0.push(sub);
+      }
+
+      for (let subPacks of subsetList0) {
+        let curPrice = 0;
+        let curTickets = 0;
+        let packNames = [];
+        let extraBreakdown = [];
+
+        for (let p of subPacks) {
+          if (curPrice + p.price <= maxBudget) {
+            curPrice += p.price;
+            curTickets += p.tickets;
+            packNames.push(p.name);
+          }
+        }
+
+        let remBudget = maxBudget - curPrice;
+        let addedMap = {};
+        if (mode === 'max_tickets') {
+          let improved = true;
+          while (improved && remBudget >= 160) {
+            improved = false;
+            for (let np of normalPool) {
+              if (np.price <= remBudget) {
+                curPrice += np.price;
+                curTickets += np.tickets;
+                remBudget -= np.price;
+                addedMap[np.name] = (addedMap[np.name] || 0) + 1;
+                improved = true;
+                break;
+              }
+            }
+          }
+        }
+        Object.keys(addedMap).forEach(k => extraBreakdown.push(`${k}×${addedMap[k]}`));
+
+        if (curPrice >= minBudget && curPrice <= maxBudget && curTickets > 0) {
+          const addedPulls = Math.floor(curTickets / context.ticketRate);
+          const ruikeiBonus = getSimpleRuikeiBonus(context.ruikei, addedPulls);
+          const effectiveTickets = curTickets + ruikeiBonus;
+          const unitPrice = curPrice / effectiveTickets;
+          let isBetter = false;
+
+          if (mode === 'max_tickets') {
+            if (effectiveTickets > bestScore) {
+              isBetter = true;
+            } else if (effectiveTickets === bestScore) {
+              if (!bestScheduleData || curPrice < bestScheduleData.totalPrice) {
+                isBetter = true;
+              }
+            }
+          } else {
+            if (unitPrice < bestScore - 1e-9) {
+              isBetter = true;
+            } else if (Math.abs(unitPrice - bestScore) <= 1e-9) {
+              if (!bestScheduleData || effectiveTickets > bestScheduleData.effectiveTickets) {
+                isBetter = true;
+              }
+            }
+          }
+
+          if (isBetter) {
+            bestScore = (mode === 'max_tickets') ? effectiveTickets : unitPrice;
+
+            let packSummary = {};
+            packNames.forEach(n => { packSummary[n] = (packSummary[n] || 0) + 1; });
+            let packStrs = [];
+            Object.keys(packSummary).forEach(k => packStrs.push(`${k}×${packSummary[k]}`));
+
+            let descParts0 = [];
+            if (packStrs.length > 0) descParts0.push(`限定パック [${packStrs.join(' ・ ')}]`);
+            if (extraBreakdown.length > 0) descParts0.push(`追加パック [${extraBreakdown.join(' ・ ')}]`);
+            if (descParts0.length === 0) descParts0.push("チャージ特典なし");
+
+            bestScheduleData = {
+              schedule: [{
+                dateStr: day0Schedule[0].dateStr,
+                desc: descParts0.join(' ＋ '),
+                tickets: curTickets,
+                price: curPrice
+              }],
+              totalTickets: curTickets,
+              effectiveTickets: effectiveTickets,
+              totalPrice: curPrice,
+              ruikeiBonus: ruikeiBonus,
+              addedPulls: addedPulls
+            };
+          }
+        }
+      }
+      continue;
+    }
+
+    let weeklyUsedMap = new Set();
+    let baseChargeTickets = 0;
+    let baseChargePrice = 0;
+    let daySchedules = [];
+
+    for (let idx = 0; idx < activeDays; idx++) {
+      const d = new Date(baseDate);
+      d.setDate(d.getDate() + idx);
+      const weekKey = getWeekIdentifier(d);
+      const targetPaid = seq[idx];
+
+      const canUseWeekly = !weeklyUsedMap.has(weekKey) && (targetPaid >= 5000);
+      const weeklyOptions = canUseWeekly ? [1, 0] : [0];
+
+      let bestDayRes = null;
+      for (let useWeekly of weeklyOptions) {
+        const res = t2_getOptimalChargeComposition(targetPaid, useWeekly === 1);
+        if (!bestDayRes || res.price < bestDayRes.price) {
+          bestDayRes = { ...res, usedWeekly: (useWeekly === 1) };
+        }
+      }
+
+      if (bestDayRes && bestDayRes.usedWeekly) {
+        weeklyUsedMap.add(weekKey);
+      }
+
+      baseChargeTickets += bestDayRes.totalTickets;
+      baseChargePrice += bestDayRes.price;
+
+      daySchedules.push({
+        dateStr: formatDateJP(d),
+        desc: `チャージ特典 (${bestDayRes.achievedPaid}有償達成) ・ [${bestDayRes.breakdown.join(' ・ ')}]`,
+        tickets: bestDayRes.totalTickets,
+        price: bestDayRes.price
+      });
+    }
+
+    if (baseChargePrice > maxBudget) continue;
+
+    let subsetList = [];
+    for (let i = 0; i <= availablePacks.length; i++) {
+      subsetList.push(availablePacks.slice(0, i));
+    }
+    const subsetLimit = Math.min(availablePacks.length, 10);
+    for (let mask = 0; mask < (1 << subsetLimit); mask++) {
+      let sub = [];
+      for (let j = 0; j < subsetLimit; j++) {
+        if ((mask & (1 << j)) !== 0) sub.push(availablePacks[j]);
+      }
+      subsetList.push(sub);
+    }
+
+    for (let subPacks of subsetList) {
+      let curPrice = baseChargePrice;
+      let curTickets = baseChargeTickets;
+      let packNames = [];
+      let extraBreakdown = [];
+
+      for (let p of subPacks) {
+        if (curPrice + p.price <= maxBudget) {
+          curPrice += p.price;
+          curTickets += p.tickets;
+          packNames.push(p.name);
+        }
+      }
+
+      let remBudget = maxBudget - curPrice;
+      let addedMap = {};
+      if (mode === 'max_tickets') {
+        let improved = true;
+        while (improved && remBudget >= 160) {
+          improved = false;
+          for (let np of normalPool) {
+            if (np.price <= remBudget) {
+              curPrice += np.price;
+              curTickets += np.tickets;
+              remBudget -= np.price;
+              addedMap[np.name] = (addedMap[np.name] || 0) + 1;
+              improved = true;
+              break;
+            }
+          }
+        }
+      }
+      Object.keys(addedMap).forEach(k => extraBreakdown.push(`${k}×${addedMap[k]}`));
+
+      if (curPrice >= minBudget && curPrice <= maxBudget && curTickets > 0) {
+        const addedPulls = Math.floor(curTickets / context.ticketRate);
+        const ruikeiBonus = getSimpleRuikeiBonus(context.ruikei, addedPulls);
+        const effectiveTickets = curTickets + ruikeiBonus;
+        const unitPrice = curPrice / effectiveTickets;
+        let isBetter = false;
+
+        if (mode === 'max_tickets') {
+          if (effectiveTickets > bestScore) {
+            isBetter = true;
+          } else if (effectiveTickets === bestScore) {
+            if (!bestScheduleData || curPrice < bestScheduleData.totalPrice) {
+              isBetter = true;
+            }
+          }
+        } else {
+          if (unitPrice < bestScore - 1e-9) {
+            isBetter = true;
+          } else if (Math.abs(unitPrice - bestScore) <= 1e-9) {
+            if (!bestScheduleData || effectiveTickets > bestScheduleData.effectiveTickets) {
+              isBetter = true;
+            }
+          }
+        }
+
+        if (isBetter) {
+          bestScore = (mode === 'max_tickets') ? effectiveTickets : unitPrice;
+
+          let packSummary = {};
+          packNames.forEach(n => { packSummary[n] = (packSummary[n] || 0) + 1; });
+          let packStrs = [];
+          Object.keys(packSummary).forEach(k => packStrs.push(`${k}×${packSummary[k]}`));
+
+          let descParts0 = [];
+          if (packStrs.length > 0) descParts0.push(`限定パック [${packStrs.join(' ・ ')}]`);
+          if (extraBreakdown.length > 0) descParts0.push(`追加パック [${extraBreakdown.join(' ・ ')}]`);
+          descParts0.push(daySchedules[0].desc);
+
+          const finalSchedule = daySchedules.map((row, idx) => {
+            if (idx === 0) {
+              return {
+                dateStr: row.dateStr,
+                desc: descParts0.join(' ＋ '),
+                tickets: row.tickets + (curTickets - baseChargeTickets),
+                price: row.price + (curPrice - baseChargePrice)
+              };
+            }
+            return row;
+          });
+
+          bestScheduleData = {
+            schedule: finalSchedule,
+            totalTickets: curTickets,
+            effectiveTickets: effectiveTickets,
+            totalPrice: curPrice,
+            ruikeiBonus: ruikeiBonus,
+            addedPulls: addedPulls
+          };
+        }
+      }
+    }
+  }
+
+  return bestScheduleData;
+}
+
+function t2_outputResult(resNum, data, timing, isFirstWeek, currentRuikei) {
+  const container = document.getElementById(`t2-result${resNum}-container`);
+  if (container) container.style.display = "block";
+
+  if (!data) {
+    for (let i = 1; i <= 8; i++) {
+      const el = document.getElementById(`t2-res${resNum}-day${i}`);
+      if (el) {
+        el.textContent = "";
+        el.style.display = "none";
+      }
+    }
+    const totalEl = document.getElementById(`t2-res${resNum}-total`);
+    if (totalEl) totalEl.textContent = "指定予算範囲内で条件を満たすプランが見つかりませんでした";
+    const unitEl = document.getElementById(`t2-res${resNum}-unit`);
+    if (unitEl) unitEl.textContent = "";
+    const gachaEl = document.getElementById(`t2-res${resNum}-gacha`);
+    if (gachaEl) gachaEl.textContent = "";
+    return;
+  }
+
+  for (let i = 1; i <= 8; i++) {
+    const el = document.getElementById(`t2-res${resNum}-day${i}`);
+    if (el) {
+      const row = data.schedule[i - 1];
+      if (row) {
+        el.textContent = `${i}日目 (${row.dateStr})：${row.desc} ／ +${row.tickets}枚 ／ ${row.price.toLocaleString()}円`;
+        el.style.display = "block";
+      } else {
+        el.textContent = "";
+        el.style.display = "none";
+      }
+    }
+  }
+
+  const totalEl = document.getElementById(`t2-res${resNum}-total`);
+  if (totalEl) {
+    const bonusStr = (data.ruikeiBonus > 0) ? `（購入${data.totalTickets}枚 + 累計還元${data.ruikeiBonus}枚）` : "";
+    totalEl.textContent = `実質獲得: ${data.effectiveTickets}枚${bonusStr} / 合計金額: ${data.totalPrice.toLocaleString()}円`;
+  }
+
+  const unitEl = document.getElementById(`t2-res${resNum}-unit`);
+  if (unitEl) {
+    const unitPrice = data.effectiveTickets > 0 ? (data.totalPrice / data.effectiveTickets).toFixed(1) : "0.0";
+    unitEl.textContent = `殿堂チケット1枚あたりの実質単価： 約 ${unitPrice} 円/枚`;
+  }
+
+  const gachaEl = document.getElementById(`t2-res${resNum}-gacha`);
+  if (gachaEl) {
+    const rate = isFirstWeek ? (1 / 0.8) : 1.0;
+    const estExPt = data.effectiveTickets * rate;
+    const estPulls = Number(estExPt.toFixed(1));
+    gachaEl.textContent = `獲得目安：EX換算 約${estPulls}連分`;
+  }
+}
+
+function t2_keisanJikkou() {
+  try {
+    const budget = t2_getNum("budget");
+    const ruikei = t2_getNum("ruikei");
+    const timing = String(t2_getVal("hikutaimingu"));
+    const startDate = t2_parseDate("kaishibi");
+
+    const isFirstWeek = timing.includes("初週") && !timing.includes("以外");
+    const ticketRate = isFirstWeek ? 0.8 : 1.0;
+
+    const limitedPacks = [
+      { name: "限定3枚", price: 100, tickets: 3, remain: t2_getNum("pack3", 1) },
+      { name: "限定10枚", price: 1000, tickets: 10, remain: t2_getNum("pack10", 1) },
+      { name: "限定50枚", price: 8300, tickets: 50, remain: t2_getNum("pack50", 3) },
+      { name: "限定90枚", price: 14800, tickets: 90, remain: t2_getNum("pack90", 3) }
+    ];
+
+    const [t1, cond1] = [30, 6480];
+    const days1 = t2_getNum("nissuu-1");
+    const [t2, cond2] = [10, 1280];
+    const days2 = t2_getNum("nissuu-2");
+
+    const minBudget1 = Math.max(0, budget - 5000);
+    const minBudget2 = Math.max(0, budget - 10000);
+
+    const context = { isFirstWeek, ticketRate, ruikei };
+
+    const plan1 = t2_buildScheduleForBudget('max_tickets', minBudget1, budget, startDate, cond1, t1, days1, cond2, t2, days2, limitedPacks, context);
+    const plan2 = t2_buildScheduleForBudget('min_unit', minBudget2, budget, startDate, cond1, t1, days1, cond2, t2, days2, limitedPacks, context);
+
+    t2_outputResult(1, plan1, timing, isFirstWeek, ruikei);
+    t2_outputResult(2, plan2, timing, isFirstWeek, ruikei);
+  } catch (e) {
+    console.error(e);
+    alert("予算計算時にエラーが発生しました: " + e.message);
+  }
+}
+
+function t1_updateTenjouFieldStates() {
+  const isTenjou = t1_getVal("hoshidendo") === "天井";
+  const targetIds = ["t1-have-crystals", "t1-tuuzyoupoint", "t1-tuuzyouchiketto"];
+  targetIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.disabled = isTenjou;
+    }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  setDefaultDates();
+
+  const hoshidendoEl = document.getElementById("t1-hoshidendo");
+  if (hoshidendoEl) {
+    hoshidendoEl.addEventListener("change", t1_updateTenjouFieldStates);
+    t1_updateTenjouFieldStates();
+  }
+
+  const t1Btn = document.getElementById("t1-calc-btn");
+  if (t1Btn) {
+    t1Btn.addEventListener("click", function(e) {
+      e.preventDefault();
+      t1_keisanJikkou();
+    });
+  }
+
+  const t2Btn = document.getElementById("t2-calc-btn");
+  if (t2Btn) {
+    t2Btn.addEventListener("click", function(e) {
+      e.preventDefault();
+      t2_keisanJikkou();
+    });
+  }
+});
+</script>
+
+</body>
+</html>
